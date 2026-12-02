@@ -102,6 +102,11 @@ class PostNLAPI
             ])
         );
 
+        if($override_customer !== null)
+        {
+            $data->Shipments->Addresses[0]->CompanyName = $override_customer['CompanyName'] ?? '';
+        }
+
         $label = $client::post('shipment/v2_2/label?confirm=true', $data, $this->customer);
 
         return $label['ResponseShipments'][0]['Labels'];
@@ -170,6 +175,26 @@ class PostNLAPI
         return $locations['GetLocationsResult']['ResponseLocation'];
     }
 
+    public function validateAddress(
+        string $countryIso = "NL",
+        string $postalcode = "",
+		string $houseNr = "",
+    ) {
+        $client = new Client();
+
+        try {
+            $benelux = $client::getNew('v2/address/benelux', [
+                'countryIso' => $countryIso,
+                'postalCode' => $postalcode,
+                'houseNumber'    => $houseNr,
+            ]);
+        } catch (\Exception $e) {
+            echo $e->getResponse()->getBody()->getContents();exit;
+        }
+
+        return $benelux[0];
+    }
+
     public function checkout(
         $date,
         $shippingDuration = 1,
@@ -199,11 +224,16 @@ class PostNLAPI
             echo $e->getResponse()->getBody()->getContents();exit;
         }
 
-        $response = [
-            'delivery' => $checkout['DeliveryOptions'],
-            'pickup'   => $checkout['PickupOptions'],
-        ];
 
-        return $response;
+        try {
+            $response = [
+                'delivery' => $checkout['DeliveryOptions'],
+                'pickup'   => $checkout['PickupOptions'],
+            ];
+
+            return $response;
+        } catch (\Exception $e) {
+            info(json_encode($checkout));
+        }
     }
 }

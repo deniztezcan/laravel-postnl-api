@@ -77,4 +77,25 @@ class Client
             throw new Throwable('PostNL not reporting 200 status', 1);
         }
     }
+
+    public static function getNew($url, $data)
+    {
+        $fullUrl = config('postnlapi.api.url').$url;
+
+        $response = self::$client->request('GET', $fullUrl, [
+            'headers' => [
+                'Content-Type'        => 'application/json; charset=UTF-8',
+                'apikey'              => config('postnlapi.api.key2'),
+            ],
+            'query' => $data,
+        ]);
+
+        if ($response->getStatusCode() == 200) {
+            self::initGuzzleClient();
+
+            return self::handleResponse($response->getBody());
+        } else {
+            throw new Throwable('PostNL not reporting 200 status', 1);
+        }
+    }
 }
